@@ -1,8 +1,1 @@
-project.name = StarTime
-application.name = StarTime
-application.id = 3f9a1c2e-7b4d-4e5f-9a6b-5c8d2e1f0a3b
-application.appType = watchface
-application.minApiLevel = 5.0.0
-application.apiVersion = 5.0.0
-application.versionCode = 1
-application.versionLabel = "1.0.0"
+project.manifest = manifest.xml
