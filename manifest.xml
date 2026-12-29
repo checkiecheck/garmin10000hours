@@ -8,7 +8,7 @@
             <iq:product id="fenix7xpro"/>
         </iq:products>
         <iq:permissions/>
-        <iq:languages><iq:language id="eng"/></iq:languages>
+        <iq:languages><iq:language>eng</iq:language></iq:languages>
         <iq:barrels/>
     </iq:application>
 </iq:manifest>
