@@ -1,0 +1,91 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # Device-id's (monkeyc -d). Voeg hier gerust meer devices toe.
+      DEVICES: >-
+        fenix7pro fenix7 fenix7spro fenix7xpro
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Connect IQ SDK
+        uses: DuckSoft/setup-connectiq-actions@v1
+        with:
+          sdk-version: "9.2.0"
+
+      - name: Check compiler
+        run: monkeyc --version
+
+      # monkeyc heeft een launcher-icon PNG nodig; de binaire file staat niet
+      # in git en wordt hier gegenereerd (scripts/make_icon.py).
+      - name: Generate launcher icon
+        run: |
+          pip install --quiet pillow
+          python scripts/make_icon.py
+
+      # Als het secret CONNECTIQ_DEVELOPER_KEY_BASE64 bestaat (base64 van je
+      # developer_key.der uit de Connect IQ SDK), wordt daarmee gesigneerd en
+      # zijn de PRG's direct sideloadable op je horloge. Zonder secret wordt een
+      # tijdelijke CI-sleutel gegenereerd: de build valideert de code, maar de
+      # PRG is dan NIET op een apparaat te installeren.
+      - name: Restore developer key (or ephemeral CI key)
+        env:
+          DEVELOPER_KEY_BASE64: ${{ secrets.CONNECTIQ_DEVELOPER_KEY_BASE64 }}
+        run: |
+          if [ -n "$DEVELOPER_KEY_BASE64" ]; then
+            printf '%s' "$DEVELOPER_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/developer_key.der"
+            echo "SIGNING_MODE=release" >> "$GITHUB_ENV"
+            echo "Signing with repository developer key (sideloadable PRGs)."
+          else
+            openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$RUNNER_TEMP/test-key.pem"
+            openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/test-key.pem" -out "$RUNNER_TEMP/developer_key.der" -nocrypt
+            echo "SIGNING_MODE=test-only" >> "$GITHUB_ENV"
+            echo "::warning::No CONNECTIQ_DEVELOPER_KEY_BASE64 secret set; PRGs are signed with an ephemeral key and cannot be sideloaded."
+          fi
+
+      - name: Build PRG per device
+        run: |
+          set -e
+          status=0
+          for dev in $DEVICES; do
+            echo "::group::Build $dev"
+            mkdir -p "bin/$dev"
+            if monkeyc -f monkey.jungle -d "$dev" -o "bin/$dev/StarTime-$dev.prg" -y "$RUNNER_TEMP/developer_key.der" -w; then
+              echo "$dev: OK ($(stat -c%s "bin/$dev/StarTime-$dev.prg") bytes)"
+            else
+              echo "::error::Build for $dev failed"
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit $status
+
+      - name: Summarize artifacts
+        run: |
+          ls -la bin/*
+          echo "Signing mode: $SIGNING_MODE"
+
+      - name: Upload PRG artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: StarTime-prg-${{ github.ref_name }}-${{ env.SIGNING_MODE }}
+          path: bin/**/*.prg
+          if-no-files-found: error

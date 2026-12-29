@@ -1,0 +1,7 @@
+# Gegenereerd door scripts/make_icon.py (CI doet dit vóór de build)
+resources/drawables/launcher_icon.png
+
+# Connect IQ build-uitvoer
+bin/
+*.prg
+*.iq

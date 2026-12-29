@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- Launcher-icon. Het PNG-bestand wordt gegenereerd door scripts/make_icon.py
+         (de GitHub Actions workflow doet dit automatisch vóór het builden). -->
+    <bitmap id="LauncherIcon" filename="launcher_icon.png" />
+</resources>
