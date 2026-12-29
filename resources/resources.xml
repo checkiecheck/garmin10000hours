@@ -1,19 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <resources>
     <properties>
-        <!-- Startmoment van de 100.000-uurs-teller (lokale tijd) -->
+        <!-- Startmoment van de 100.000-uurs-teller (lokale tijd).
+             Bewerkbaar via de Connect IQ-app dankzij settings/settings.xml. -->
         <property id="StartYear"  type="number">2026</property>
         <property id="StartMonth" type="number">12</property>
         <property id="StartDay"   type="number">29</property>
         <property id="StartHour"  type="number">12</property>
-        <!-- Correctie in uren (mag negatief zijn) -->
+        <!-- Correctie in uren (mag negatief zijn), bijv. om de klok-op-het-startmoment te compenseren -->
         <property id="HourOffset" type="number">0</property>
-        <!-- Unix-tijd in seconden; heeft voorrang boven StartYear e.a. en is DST-vrij -->
-        <property id="StartEpoch" type="number">1798070400</property>
         <!-- Seconden meenemen in de minutenkern (alleen zichtbaar met partial updates) -->
         <property id="ShowSeconds" type="boolean">false</property>
     </properties>
     <strings>
         <string id="AppName">StarTime</string>
+        <string id="SettingStartYear">Start year</string>
+        <string id="SettingStartMonth">Start month (1-12)</string>
+        <string id="SettingStartDay">Start day (1-31)</string>
+        <string id="SettingStartHour">Start hour (0-23)</string>
+        <string id="SettingHourOffset">Hour correction (can be negative)</string>
+        <string id="SettingShowSeconds">Include seconds in core</string>
+        <string id="SettingSectionStart">Start of the 100,000 hour counter</string>
     </strings>
 </resources>
