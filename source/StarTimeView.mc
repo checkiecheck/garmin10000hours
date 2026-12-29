@@ -268,6 +268,10 @@ class StarTimeView extends WatchUi.WatchFace {
 
 class StarTimeSettingsDelegate extends WatchUi.InputDelegate {
     var cursor = 0;   // 0..5: geselecteerde rij
+
+    function initialize() {
+        InputDelegate.initialize();
+    }
     static const ROW_COUNT = 6;
 
     // Rij-definities: [propertyId, label, min, max, isBoolean]
@@ -284,20 +288,10 @@ class StarTimeSettingsDelegate extends WatchUi.InputDelegate {
     public function currentValue(i as Lang.Number) as Lang.Number {
         var d = rowDef(i);
         var v = Properties.getValue(d[0]);
-        if (v == null) {
-            return (i == 4) ? 0 : ((i == 5) ? 0 : getDefault(i));
-        }
         if (d[4] == true) {
             return ((v as Lang.Boolean) == true) ? 1 : 0;
         }
         return v as Lang.Number;
-    }
-
-    private function getDefault(i as Lang.Number) as Lang.Number {
-        if (i == 0) { return Properties.getValue("StartYear") as Lang.Number; }
-        if (i == 1) { return Properties.getValue("StartMonth") as Lang.Number; }
-        if (i == 2) { return Properties.getValue("StartDay") as Lang.Number; }
-        return Properties.getValue("StartHour") as Lang.Number;
     }
 
     public function valueString(i as Lang.Number) as Lang.String {
@@ -360,7 +354,7 @@ class StarTimePickerFactory extends WatchUi.PickerFactory {
         return max - min + 1;
     }
 
-    function getDrawable(item as Lang.Number, isSelected as Lang.Boolean) as Drawable {
+    function getDrawable(item as Lang.Number, isSelected as Lang.Boolean) {
         var v = min + item;
         var txt;
         if (isBool) {
@@ -377,7 +371,7 @@ class StarTimePickerFactory extends WatchUi.PickerFactory {
         });
     }
 
-    function getValue(item as Lang.Number) as Lang.Object {
+    function getValue(item as Lang.Number) {
         return min + item;
     }
 }
@@ -392,7 +386,7 @@ class StarTimePickerDelegate extends WatchUi.PickerDelegate {
         isBool = booleanField;
     }
 
-    function onAccept(value as Lang.Object) as Lang.Boolean {
+    function onAccept(value) {
         if (isBool) {
             Application.getApp().setProperty(propertyId, (value == 1));
         } else {
