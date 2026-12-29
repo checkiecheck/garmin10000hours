@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <properties>
+        <!-- Startmoment van de 100.000-uurs-teller (lokale tijd) -->
+        <property id="StartYear"  type="number">2026</property>
+        <property id="StartMonth" type="number">12</property>
+        <property id="StartDay"   type="number">29</property>
+        <property id="StartHour"  type="number">12</property>
+        <!-- Correctie in uren (mag negatief zijn) -->
+        <property id="HourOffset" type="number">0</property>
+        <!-- Unix-tijd in seconden; heeft voorrang boven StartYear e.a. en is DST-vrij -->
+        <property id="StartEpoch" type="number">1798070400</property>
+        <!-- Seconden meenemen in de minutenkern (alleen zichtbaar met partial updates) -->
+        <property id="ShowSeconds" type="boolean">false</property>
+    </properties>
+    <strings>
+        <string id="AppName">StarTime</string>
+    </strings>
+</resources>

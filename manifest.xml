@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest xmlns="http://www.garmin.com/xmlschemas/connectiq/app/1.0">
+    <application id="3f9a1c2e-7b4d-4e5f-9a6b-5c8d2e1f0a3b" type="watchface" minApiVersion="5.0.0">
+        <label>StarTime</label>
+        <description>Rotating hour discs: minutes, 24h, 1k, 10k and 100k hours read vertically under the red looking glass.</description>
+    </application>
+</manifest>
