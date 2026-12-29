@@ -19,6 +19,7 @@ import Toybox.System;
 import Toybox.Math;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
+import Toybox.Application;
 import Toybox.Application.Properties;
 
 class StarTimeView extends WatchUi.WatchFace {
@@ -46,6 +47,16 @@ class StarTimeView extends WatchUi.WatchFace {
 
     function onLayout(dc as Dc) as Void {
         // Hier later evt. custom fonts laden via Loader/ResourceManager.
+    }
+
+    // ------------------------------------------------------------------
+    // ON-DEVICE SETTINGS (API 3.2.0+)
+    // Toegankelijk op het horloge via het systeem Watch Face-menu
+    // (watchface ingedrukt houden). Ideaal voor sideload-betas.
+    // ------------------------------------------------------------------
+    function getSettingsView() {
+        var delegate = new StarTimeSettingsDelegate();
+        return [ new StarTimeSettingsView(delegate), delegate ];
     }
 
     // ------------------------------------------------------------------
@@ -243,4 +254,189 @@ class StarTimeView extends WatchUi.WatchFace {
     static const LABEL_MIN = 0;
     static const LABEL_UUR = 1;
     static const LABEL_K = 2;
+}
+
+// ======================================================================
+// ON-DEVICE SETTINGS (API 3.2.0+)
+// Watchfaces mogen zelf geen input ontvangen; via AppBase.getSettingsView()
+// verschijnen deze instellingen in het systeem Watch Face-menu op het
+// horloge. Wijzigingen worden direct met AppBase.setProperty() opgeslagen
+// en worden door de watchface bij de volgende update opgepakt.
+// ======================================================================
+
+class StarTimeSettingsDelegate extends WatchUi.InputDelegate {
+    var cursor = 0;   // 0..5: geselecteerde rij
+    static const ROW_COUNT = 6;
+
+    // Rij-definities: [propertyId, label, min, max, isBoolean]
+    private function rowDef(i as Number) as Array {
+        if (i == 0) { return ["StartYear",  "Start: jaar",      1970, 2100, false]; }
+        if (i == 1) { return ["StartMonth", "Start: maand",     1,    12,   false]; }
+        if (i == 2) { return ["StartDay",   "Start: dag",       1,    31,   false]; }
+        if (i == 3) { return ["StartHour",  "Start: uur",       0,    23,   false]; }
+        if (i == 4) { return ["HourOffset", "Uurcorrectie",     -100, 100,  false]; }
+        return         ["ShowSeconds", "Seconden in kern", 0,    1,    true];
+    }
+
+    // Huidige waarde van een rij (met fallback op de resource-default).
+    public function currentValue(i as Number) as Number {
+        var d = rowDef(i);
+        var v = Properties.getValue(d[0]);
+        if (v == null) {
+            return (i == 4) ? 0 : ((i == 5) ? 0 : getDefault(i));
+        }
+        if (d[4] == true) {
+            return ((v as Boolean) == true) ? 1 : 0;
+        }
+        return v as Number;
+    }
+
+    private function getDefault(i as Number) as Number {
+        if (i == 0) { return Properties.getValue("StartYear") as Number; }
+        if (i == 1) { return Properties.getValue("StartMonth") as Number; }
+        if (i == 2) { return Properties.getValue("StartDay") as Number; }
+        return Properties.getValue("StartHour") as Number;
+    }
+
+    public function valueString(i as Number) as String {
+        var d = rowDef(i);
+        var v = currentValue(i);
+        if (d[4] == true) {
+            return (v == 1) ? "Aan" : "Uit";
+        }
+        return v.toString();
+    }
+
+    public function getCursor() as Number { return cursor; }
+
+    function onNextPage() as Boolean {
+        cursor = (cursor + 1) % ROW_COUNT;
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    function onPreviousPage() as Boolean {
+        cursor = (cursor + ROW_COUNT - 1) % ROW_COUNT;
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    function onSelect() as Boolean {
+        var d = rowDef(cursor);
+        var startIndex = currentValue(cursor) - d[2];   // index binnen de range
+        var picker = new WatchUi.Picker({
+            :title => new WatchUi.Text({
+                :text => d[1],
+                :locX => WatchUi.LAYOUT_HALIGN_CENTER,
+                :locY => 40,
+                :color => 0xFFD700,
+                :font => Graphics.FONT_SMALL
+            }),
+            :pattern => [ new StarTimePickerFactory(d[2], d[3], d[4]) ],
+            :defaults => [ startIndex ]
+        });
+        WatchUi.pushView(picker, new StarTimePickerDelegate(d[0], d[4]), WatchUi.SLIDE_IMMEDIATE);
+        return true;
+    }
+}
+
+// Picker-fabriek voor numerieke waarden (en aan/uit als boolean).
+// NB: getDrawable/getValue ontvangen de ITEM-INDEX (0..n-1), niet de waarde.
+class StarTimePickerFactory extends WatchUi.PickerFactory {
+    var min as Number;
+    var max as Number;
+    var isBool as Boolean;
+
+    function initialize(minValue as Number, maxValue as Number, booleanField as Boolean) {
+        PickerFactory.initialize();
+        min = minValue;
+        max = maxValue;
+        isBool = booleanField;
+    }
+
+    function getSize() as Number {
+        return max - min + 1;
+    }
+
+    function getDrawable(item as Number, isSelected as Boolean) as Drawable {
+        var v = min + item;
+        var txt;
+        if (isBool) {
+            txt = (v == 1) ? "Aan" : "Uit";
+        } else {
+            txt = v.toString();
+        }
+        return new WatchUi.Text({
+            :text => txt,
+            :locX => WatchUi.LAYOUT_HALIGN_CENTER,
+            :locY => WatchUi.LAYOUT_VALIGN_CENTER,
+            :color => (isSelected ? 0xFFD700 : 0xDDDDDD),
+            :font => Graphics.FONT_MEDIUM
+        });
+    }
+
+    function getValue(item as Number) as Object {
+        return min + item;
+    }
+}
+
+class StarTimePickerDelegate extends WatchUi.PickerDelegate {
+    var propertyId as String;
+    var isBool as Boolean;
+
+    function initialize(id as String, booleanField as Boolean) {
+        PickerDelegate.initialize();
+        propertyId = id;
+        isBool = booleanField;
+    }
+
+    function onAccept(value as Object) as Boolean {
+        if (isBool) {
+            Application.getApp().setProperty(propertyId, (value == 1));
+        } else {
+            Application.getApp().setProperty(propertyId, value);
+        }
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        return true;
+    }
+}
+
+// Instellingen-scherm: lijst met 6 rijen, cursor in goud.
+class StarTimeSettingsView extends WatchUi.View {
+    var delegate;
+
+    function initialize(settingsDelegate) {
+        View.initialize();
+        delegate = settingsDelegate;
+    }
+
+    function onUpdate(dc as Dc) as Void {
+        dc.setColor(0x0A1931, 0x0A1931);
+        dc.clear();
+
+        var cx = dc.getWidth() / 2;
+
+        dc.setColor(0xFFD700, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, 18, Graphics.FONT_SMALL, "StarTime", Graphics.TEXT_JUSTIFY_CENTER);
+
+        var y = 52;
+        for (var i = 0; i < StarTimeSettingsDelegate.ROW_COUNT; i++) {
+            var selected = (i == delegate.getCursor());
+            dc.setColor(selected ? 0xFFD700 : 0xDDDDDD, Graphics.COLOR_TRANSPARENT);
+            if (selected) {
+                dc.drawText(16, y, Graphics.FONT_SMALL, ">", Graphics.TEXT_JUSTIFY_LEFT);
+            }
+            dc.drawText(30, y, Graphics.FONT_SMALL, label(i), Graphics.TEXT_JUSTIFY_LEFT);
+            dc.drawText(dc.getWidth() - 14, y, Graphics.FONT_SMALL, delegate.valueString(i), Graphics.TEXT_JUSTIFY_RIGHT);
+            y += 26;
+        }
+
+        dc.setColor(0x8899AA, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, dc.getHeight() - 16, Graphics.FONT_TINY, "START = wijzigen  |  BACK = klaar", Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    private function label(i as Number) as String {
+        var d = [ "Start: jaar", "Start: maand", "Start: dag", "Start: uur", "Uurcorrectie", "Seconden in kern" ];
+        return d[i];
+    }
 }
