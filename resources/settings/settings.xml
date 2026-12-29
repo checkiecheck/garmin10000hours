@@ -1,12 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <settings>
-    <!-- Deze instellingen zijn bewerkbaar in de Connect IQ-app / Garmin Express
-         (niet op het horloge zelf). Gewijzigde waarden komen direct in de
-         Properties terecht die StarTimeView.mc uitleest. -->
-    <setting property="@properties.StartYear"  prompt="@strings.SettingStartYear"  type="numeric" min="1970" max="2100"/>
-    <setting property="@properties.StartMonth" prompt="@strings.SettingStartMonth" type="numeric" min="1" max="12"/>
-    <setting property="@properties.StartDay"   prompt="@strings.SettingStartDay"   type="numeric" min="1" max="31"/>
-    <setting property="@properties.StartHour"  prompt="@strings.SettingStartHour"  type="numeric" min="0" max="23"/>
-    <setting property="@properties.HourOffset" prompt="@strings.SettingHourOffset" type="numeric" min="-100" max="100"/>
-    <setting property="@properties.ShowSeconds" prompt="@strings.SettingShowSeconds" type="boolean"/>
+    <!-- Bewerkbaar in de Connect IQ-app / Garmin Express. De on-device instellingen
+         staan in StarTimeView.mc (getSettingsView) en schrijven dezelfde properties. -->
+    <setting propertyKey="@Properties.StartYear" title="@Strings.SettingStartYear">
+        <settingConfig type="numeric" min="1970" max="2100"/>
+    </setting>
+    <setting propertyKey="@Properties.StartMonth" title="@Strings.SettingStartMonth">
+        <settingConfig type="numeric" min="1" max="12"/>
+    </setting>
+    <setting propertyKey="@Properties.StartDay" title="@Strings.SettingStartDay">
+        <settingConfig type="numeric" min="1" max="31"/>
+    </setting>
+    <setting propertyKey="@Properties.StartHour" title="@Strings.SettingStartHour">
+        <settingConfig type="numeric" min="0" max="23"/>
+    </setting>
+    <setting propertyKey="@Properties.HourOffset" title="@Strings.SettingHourOffset">
+        <settingConfig type="numeric" min="-100" max="100"/>
+    </setting>
+    <setting propertyKey="@Properties.ShowSeconds" title="@Strings.SettingShowSeconds">
+        <settingConfig type="boolean"/>
+    </setting>
 </settings>
