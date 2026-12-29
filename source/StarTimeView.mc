@@ -13,6 +13,7 @@
 //! vloeiende seconden-beweging, kijk dan naar partial updates / onPartialUpdate
 //! in de Connect IQ 5+ docs (koste extra batterij).
 
+import Toybox.Lang;
 import Toybox.WatchUi;
 import Toybox.Graphics;
 import Toybox.System;
@@ -66,7 +67,7 @@ class StarTimeView extends WatchUi.WatchFace {
     // tijdzone-offset van dat moment (afronding tot 1u, verwaarloosbaar
     // tegenover een 100.000u-schaal).
     // ------------------------------------------------------------------
-    private function getElapsedHours() as Float {
+    private function getElapsedHours() as Lang.Float {
         var epochProp = Properties.getValue("StartEpoch");
         var nowSec = Time.now().value().toLong();
         var startSec;
@@ -75,10 +76,10 @@ class StarTimeView extends WatchUi.WatchFace {
             startSec = epochProp.toLong();
         } else {
             var startMoment = Gregorian.moment({
-                :year   => Properties.getValue("StartYear") as Number,
-                :month  => Properties.getValue("StartMonth") as Number,
-                :day    => Properties.getValue("StartDay") as Number,
-                :hour   => Properties.getValue("StartHour") as Number,
+                :year   => Properties.getValue("StartYear") as Lang.Number,
+                :month  => Properties.getValue("StartMonth") as Lang.Number,
+                :day    => Properties.getValue("StartDay") as Lang.Number,
+                :hour   => Properties.getValue("StartHour") as Lang.Number,
                 :minute => 0,
                 :second => 0
             });
@@ -191,7 +192,7 @@ class StarTimeView extends WatchUi.WatchFace {
     // Teken een roterende cijferring. De actieve waarde (die onder de
     // rode lijn staat) krijgt de highlight-kleur.
     // ------------------------------------------------------------------
-    private function drawRing(dc as Dc, cx as Number, cy as Number, radius as Number, frac as Float, steps as Number, step as Number, labelType as Number, color as Number) as Void {
+    private function drawRing(dc as Dc, cx as Lang.Number, cy as Lang.Number, radius as Lang.Number, frac as Lang.Float, steps as Lang.Number, step as Lang.Number, labelType as Lang.Number, color as Lang.Number) as Void {
         // floor i.p.v. round: het cijfer dat nog NIET voltooid is, anders kan
         // de verticale lezing inconsequent worden (bv. "57k" i.p.v. "47k").
         var active = Math.floor(frac * steps) % steps;
@@ -211,7 +212,7 @@ class StarTimeView extends WatchUi.WatchFace {
     }
 
     // Minorticks langs een ring (bijv. 60 tikken = elke minuut).
-    private function drawTicks(dc as Dc, cx as Number, cy as Number, rIn as Number, rOut as Number, count as Number, color as Number) as Void {
+    private function drawTicks(dc as Dc, cx as Lang.Number, cy as Lang.Number, rIn as Lang.Number, rOut as Lang.Number, count as Lang.Number, color as Lang.Number) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < count; i++) {
             var a = (-Math.PI / 2.0) + (i * 2.0 * Math.PI / count);
@@ -221,7 +222,7 @@ class StarTimeView extends WatchUi.WatchFace {
         }
     }
 
-    private function drawStar(dc as Dc, cx as Number, cy as Number) as Void {
+    private function drawStar(dc as Dc, cx as Lang.Number, cy as Lang.Number) as Void {
         dc.setColor(COLOR_GOLD, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon([
             [cx, cy - 9], [cx + 4, cy - 3], [cx + 9, cy], [cx + 4, cy + 3],
@@ -234,7 +235,7 @@ class StarTimeView extends WatchUi.WatchFace {
         ]);
     }
 
-    private function formatLabel(val as Number, labelType as Number) as String {
+    private function formatLabel(val as Lang.Number, labelType as Lang.Number) as Lang.String {
         if (labelType == LABEL_K) {
             if (val >= 1000) {
                 return (val / 1000).toString() + "k";
@@ -247,9 +248,9 @@ class StarTimeView extends WatchUi.WatchFace {
         return val.toString();  // LABEL_UUR
     }
 
-    private function ShowSeconds() as Boolean {
+    private function ShowSeconds() as Lang.Boolean {
         var v = Properties.getValue("ShowSeconds");
-        return (v != null) ? v as Boolean : false;
+        return (v != null) ? v as Lang.Boolean : false;
     }
 
     static const LABEL_MIN = 0;
@@ -270,7 +271,7 @@ class StarTimeSettingsDelegate extends WatchUi.InputDelegate {
     static const ROW_COUNT = 6;
 
     // Rij-definities: [propertyId, label, min, max, isBoolean]
-    private function rowDef(i as Number) as Array {
+    private function rowDef(i as Lang.Number) as Lang.Array {
         if (i == 0) { return ["StartYear",  "Start: jaar",      1970, 2100, false]; }
         if (i == 1) { return ["StartMonth", "Start: maand",     1,    12,   false]; }
         if (i == 2) { return ["StartDay",   "Start: dag",       1,    31,   false]; }
@@ -280,26 +281,26 @@ class StarTimeSettingsDelegate extends WatchUi.InputDelegate {
     }
 
     // Huidige waarde van een rij (met fallback op de resource-default).
-    public function currentValue(i as Number) as Number {
+    public function currentValue(i as Lang.Number) as Lang.Number {
         var d = rowDef(i);
         var v = Properties.getValue(d[0]);
         if (v == null) {
             return (i == 4) ? 0 : ((i == 5) ? 0 : getDefault(i));
         }
         if (d[4] == true) {
-            return ((v as Boolean) == true) ? 1 : 0;
+            return ((v as Lang.Boolean) == true) ? 1 : 0;
         }
-        return v as Number;
+        return v as Lang.Number;
     }
 
-    private function getDefault(i as Number) as Number {
-        if (i == 0) { return Properties.getValue("StartYear") as Number; }
-        if (i == 1) { return Properties.getValue("StartMonth") as Number; }
-        if (i == 2) { return Properties.getValue("StartDay") as Number; }
-        return Properties.getValue("StartHour") as Number;
+    private function getDefault(i as Lang.Number) as Lang.Number {
+        if (i == 0) { return Properties.getValue("StartYear") as Lang.Number; }
+        if (i == 1) { return Properties.getValue("StartMonth") as Lang.Number; }
+        if (i == 2) { return Properties.getValue("StartDay") as Lang.Number; }
+        return Properties.getValue("StartHour") as Lang.Number;
     }
 
-    public function valueString(i as Number) as String {
+    public function valueString(i as Lang.Number) as Lang.String {
         var d = rowDef(i);
         var v = currentValue(i);
         if (d[4] == true) {
@@ -308,21 +309,21 @@ class StarTimeSettingsDelegate extends WatchUi.InputDelegate {
         return v.toString();
     }
 
-    public function getCursor() as Number { return cursor; }
+    public function getCursor() as Lang.Number { return cursor; }
 
-    function onNextPage() as Boolean {
+    function onNextPage() as Lang.Boolean {
         cursor = (cursor + 1) % ROW_COUNT;
         WatchUi.requestUpdate();
         return true;
     }
 
-    function onPreviousPage() as Boolean {
+    function onPreviousPage() as Lang.Boolean {
         cursor = (cursor + ROW_COUNT - 1) % ROW_COUNT;
         WatchUi.requestUpdate();
         return true;
     }
 
-    function onSelect() as Boolean {
+    function onSelect() as Lang.Boolean {
         var d = rowDef(cursor);
         var startIndex = currentValue(cursor) - d[2];   // index binnen de range
         var picker = new WatchUi.Picker({
@@ -344,22 +345,22 @@ class StarTimeSettingsDelegate extends WatchUi.InputDelegate {
 // Picker-fabriek voor numerieke waarden (en aan/uit als boolean).
 // NB: getDrawable/getValue ontvangen de ITEM-INDEX (0..n-1), niet de waarde.
 class StarTimePickerFactory extends WatchUi.PickerFactory {
-    var min as Number;
-    var max as Number;
-    var isBool as Boolean;
+    var min as Lang.Number;
+    var max as Lang.Number;
+    var isBool as Lang.Boolean;
 
-    function initialize(minValue as Number, maxValue as Number, booleanField as Boolean) {
+    function initialize(minValue as Lang.Number, maxValue as Lang.Number, booleanField as Lang.Boolean) {
         PickerFactory.initialize();
         min = minValue;
         max = maxValue;
         isBool = booleanField;
     }
 
-    function getSize() as Number {
+    function getSize() as Lang.Number {
         return max - min + 1;
     }
 
-    function getDrawable(item as Number, isSelected as Boolean) as Drawable {
+    function getDrawable(item as Lang.Number, isSelected as Lang.Boolean) as Drawable {
         var v = min + item;
         var txt;
         if (isBool) {
@@ -376,22 +377,22 @@ class StarTimePickerFactory extends WatchUi.PickerFactory {
         });
     }
 
-    function getValue(item as Number) as Object {
+    function getValue(item as Lang.Number) as Lang.Object {
         return min + item;
     }
 }
 
 class StarTimePickerDelegate extends WatchUi.PickerDelegate {
-    var propertyId as String;
-    var isBool as Boolean;
+    var propertyId as Lang.String;
+    var isBool as Lang.Boolean;
 
-    function initialize(id as String, booleanField as Boolean) {
+    function initialize(id as Lang.String, booleanField as Lang.Boolean) {
         PickerDelegate.initialize();
         propertyId = id;
         isBool = booleanField;
     }
 
-    function onAccept(value as Object) as Boolean {
+    function onAccept(value as Lang.Object) as Lang.Boolean {
         if (isBool) {
             Application.getApp().setProperty(propertyId, (value == 1));
         } else {
@@ -436,7 +437,7 @@ class StarTimeSettingsView extends WatchUi.View {
         dc.drawText(cx, dc.getHeight() - 16, Graphics.FONT_TINY, "START = wijzigen  |  BACK = klaar", Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    private function label(i as Number) as String {
+    private function label(i as Lang.Number) as Lang.String {
         var d = [ "Start: jaar", "Start: maand", "Start: dag", "Start: uur", "Uurcorrectie", "Seconden in kern" ];
         return d[i];
     }
