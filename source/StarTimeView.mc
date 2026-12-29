@@ -85,8 +85,9 @@ class StarTimeView extends WatchUi.WatchFace {
             // Gregorian.moment interpreteert de velden als UTC; trek de
             // huidige timezone-offset af om lokale muurtijd te benaderen.
             // (Kleine afwijking bij DST-wissels: max. 1u op 100.000u.)
+            // NB: timeZoneOffset is in SECONDEN (geen minuten!).
             var tzOffsetSec = System.getClockTime().timeZoneOffset;
-            startSec = startMoment.value().toLong() - (tzOffsetSec * 60);
+            startSec = startMoment.value().toLong() - tzOffsetSec;
         }
 
         var offsetUur = Properties.getValue("HourOffset");
