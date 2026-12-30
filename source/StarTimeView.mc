@@ -133,7 +133,7 @@ class StarTimeView extends WatchUi.WatchFace {
         // fillRectangle dan de ringen, anders schildert het vlak de
         // actieve cijfers weg). Rand + rode lijn pas na de ringen.
         // --------------------------------------------------------------
-        var halfW = 15;
+        var halfW = 11;   // smaller leesvenster (was 15)
         var topY = cy - R_100K - 6;
         var winH = (R_100K - R_KERN) + 10;
 
@@ -141,13 +141,13 @@ class StarTimeView extends WatchUi.WatchFace {
         dc.fillRectangle(cx - halfW, topY, halfW * 2, winH);
 
         // --------------------------------------------------------------
-        // 1. KERN: minuten (0-59). 12 labels per 5 min + minorticks per minuut.
+        // 1. KERN: minuten (0-59). 4 labels (00/15/30/45) + minorticks per minuut.
         // --------------------------------------------------------------
         var sec = clockTime.sec;
         var minSmooth = (ShowSeconds() ? min + sec / 60.0f : min);
         var minFrac = minSmooth / 60.0f;
-        drawTicks(dc, cx, cy, R_KERN - 4, R_KERN - 1, 60, COLOR_GOLD, 5);
-        drawRing(dc, cx, cy, R_KERN, minFrac, 12, 5, LABEL_MIN, COLOR_24H);
+        drawTicks(dc, cx, cy, R_KERN - 4, R_KERN - 1, 60, COLOR_GOLD, 15);
+        drawRing(dc, cx, cy, R_KERN, minFrac, 4, 15, LABEL_MIN, COLOR_24H);
 
         // Centrale ster/diamant
         drawStar(dc, cx, cy);
@@ -198,7 +198,7 @@ class StarTimeView extends WatchUi.WatchFace {
         dc.drawRectangle(cx - halfW, topY, halfW * 2, winH);
 
         dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
+        dc.setPenWidth(4);   // dikkere rode leeslijn (was 2)
         dc.drawLine(cx, topY - 2, cx, cy - R_KERN + 2);
         dc.setPenWidth(1);
     }
@@ -229,12 +229,12 @@ class StarTimeView extends WatchUi.WatchFace {
             // (elk teken rechtop) op posities langs de raaklijn. Exact op
             // 12/3/6/9 uur; ertussenin volgt de tekst de ronding van de ring.
             // Raaklijn-richting op dit punt: (-sin, cos).
-            var total = dc.stringWidth(label, font);
+            var total = dc.getTextWidthInPixels(label, font);
             var nChars = label.length();
             var adv = 0;
             for (var c = 0; c < nChars; c++) {
                 var ch = label.substring(c, c + 1);
-                var cw = dc.stringWidth(ch, font);
+                var cw = dc.getTextWidthInPixels(ch, font);
                 var along = adv + (cw / 2.0) - (total / 2.0);   // positie t.o.v. label-midden
                 var tx = cx + radius * ca - along * sa;
                 var ty = cy + radius * sa + along * ca;
