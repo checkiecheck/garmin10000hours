@@ -200,12 +200,18 @@ class StarTimeView extends WatchUi.WatchFace {
         // --------------------------------------------------------------
         var timeStr = pad2(clockTime.hour) + ":" + pad2(clockTime.min);
         var limit = TIME_MAX_W * mScale;
-        var font = Graphics.FONT_XTREME;
+        // NB: FONT_XTREME bestaat alleen op AMOLED-toestellen; op de MIP-Fenix
+        // is hij niet gedefinieerd (compile-error). De FONT_NUMBER_* -fonts zijn
+        // speciaal voor tijden gemaakt (dus inclusief ":").
+        var font = Graphics.FONT_NUMBER_HOT;
         if (dc.getTextWidthInPixels(timeStr, font) > limit) {
-            font = Graphics.FONT_LARGE;
+            font = Graphics.FONT_NUMBER_MEDIUM;
         }
         if (dc.getTextWidthInPixels(timeStr, font) > limit) {
-            font = Graphics.FONT_MEDIUM;
+            font = Graphics.FONT_NUMBER_MILD;
+        }
+        if (dc.getTextWidthInPixels(timeStr, font) > limit) {
+            font = Graphics.FONT_LARGE;
         }
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
         dc.drawText(px(200), py(222), font, timeStr, Graphics.TEXT_JUSTIFY_RIGHT);
