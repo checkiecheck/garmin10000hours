@@ -144,8 +144,8 @@ class StarTimeView extends WatchUi.WatchFace {
         var sec = clockTime.sec;
         var minSmooth = (ShowSeconds() ? min + sec / 60.0f : min);
         var minFrac = minSmooth / 60.0f;
-        drawTicks(dc, cx, cy, R_KERN - 4, R_KERN - 1, 60, COLOR_GOLD);
-        drawRing(dc, cx, cy, R_KERN - 10, minFrac, 12, 5, LABEL_MIN, COLOR_24H);
+        drawTicks(dc, cx, cy, R_KERN - 4, R_KERN - 1, 60, COLOR_GOLD, 5);
+        drawRing(dc, cx, cy, R_KERN, minFrac, 12, 5, LABEL_MIN, COLOR_24H);
 
         // Centrale ster/diamant
         drawStar(dc, cx, cy);
@@ -154,8 +154,8 @@ class StarTimeView extends WatchUi.WatchFace {
         // 2. SCHIJF 1: 24 uur. 12 labels per 2u + ticks per uur.
         // --------------------------------------------------------------
         var hFrac = (uur24 + min / 60.0f) / 24.0f;
-        drawTicks(dc, cx, cy, R_24H - 4, R_24H - 1, 24, COLOR_GOLD);
-        drawRing(dc, cx, cy, R_24H - 12, hFrac, 12, 2, LABEL_UUR, COLOR_24H);
+        drawTicks(dc, cx, cy, R_24H - 4, R_24H - 1, 24, COLOR_GOLD, 2);
+        drawRing(dc, cx, cy, R_24H, hFrac, 12, 2, LABEL_UUR, COLOR_24H);
 
         // --------------------------------------------------------------
         // 3. SCHIJF 2: 10.000 uur (0..9000, per 1000u). Het 100-uurscijfer
@@ -163,23 +163,20 @@ class StarTimeView extends WatchUi.WatchFace {
         //    de buitenring de 100.000voud-cijfers cadeau.
         // --------------------------------------------------------------
         var frac10k = totalHours / 10000.0f;
-        drawTicks(dc, cx, cy, R_1K - 4, R_1K - 1, 10, COLOR_GOLD);
-        drawRing(dc, cx, cy, R_1K - 12, frac10k, 10, 1000, LABEL_K, COLOR_1K);
+        drawRing(dc, cx, cy, R_1K, frac10k, 10, 1000, LABEL_K, COLOR_1K);
 
         // --------------------------------------------------------------
         // 4. SCHIJF 3: 100.000 uur (0..90000, per 10000u)
         // --------------------------------------------------------------
         var frac100k = totalHours / 100000.0f;
-        drawTicks(dc, cx, cy, R_10K - 4, R_10K - 1, 10, COLOR_GOLD);
-        drawRing(dc, cx, cy, R_10K - 12, frac100k, 10, 10000, LABEL_K, COLOR_10K);
+        drawRing(dc, cx, cy, R_10K, frac100k, 10, 10000, LABEL_K, COLOR_10K);
 
         // --------------------------------------------------------------
         // 5. RAND: 1.000.000 uur (0..900000, per 100000u) -> tot 999.999u
         //    leesbaar (~114 jaar), zonder extra ring: zelfde vijf radii.
         // --------------------------------------------------------------
         var frac1m = totalHours / 1000000.0f;
-        drawTicks(dc, cx, cy, R_100K - 4, R_100K - 1, 10, COLOR_GOLD);
-        drawRing(dc, cx, cy, R_100K - 11, frac1m, 10, 100000, LABEL_K, COLOR_100K);
+        drawRing(dc, cx, cy, R_100K, frac1m, 10, 100000, LABEL_K, COLOR_100K);
 
         // --------------------------------------------------------------
         // Gouden scheidsringen
@@ -212,7 +209,9 @@ class StarTimeView extends WatchUi.WatchFace {
         // floor i.p.v. round: het cijfer dat nog NIET voltooid is, anders kan
         // de verticale lezing inconsequent worden (bv. "57k" i.p.v. "47k").
         var active = Math.floor(frac * steps).toNumber() % steps;   // toNumber(): strenge typecheck (-l 2+) weigert % op Float
-        var font = (steps <= 10) ? Graphics.FONT_TINY : Graphics.FONT_XTINY;
+        // Alle ringen FONT_XTINY: de buitenste drie uur-ringen waren met
+        // FONT_TINY te groot t.o.v. de ringafstand (260x260 scherm).
+        var font = Graphics.FONT_XTINY;
 
         for (var i = 0; i < steps; i++) {
             // Schermcoordinaten: +hoek = met de klok mee. Min baseAngle laat
@@ -228,9 +227,12 @@ class StarTimeView extends WatchUi.WatchFace {
     }
 
     // Minorticks langs een ring (bijv. 60 tikken = elke minuut).
-    private function drawTicks(dc as Dc, cx as Lang.Number, cy as Lang.Number, rIn as Lang.Number, rOut as Lang.Number, count as Lang.Number, color as Lang.Number) as Void {
+    // skipEvery > 0: sla de tick over op elke label-positie (elke N), zodat
+    // het label vrij op de cirkellijn kan liggen.
+    private function drawTicks(dc as Dc, cx as Lang.Number, cy as Lang.Number, rIn as Lang.Number, rOut as Lang.Number, count as Lang.Number, color as Lang.Number, skipEvery as Lang.Number) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < count; i++) {
+            if (skipEvery > 0 && (i % skipEvery) == 0) { continue; }
             var a = (-Math.PI / 2.0) + (i * 2.0 * Math.PI / count);
             var ca = Math.cos(a);
             var sa = Math.sin(a);
