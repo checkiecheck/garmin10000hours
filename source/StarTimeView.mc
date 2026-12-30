@@ -53,11 +53,9 @@ class StarTimeView extends WatchUi.WatchFace {
     static const COLOR_BG_CORE = 0x050E21;   // diep navy kern
     static const COLOR_WINDOW  = 0x14335C;   // leesvenster (vulkleur, geen alpha)
     static const COLOR_GOLD    = 0xC5A059;   // ringen / ster
-    static const COLOR_BRIGHT  = 0xFFD700;   // actieve waarde
-    static const COLOR_24H     = 0xFFFFFF;
-    static const COLOR_1K      = 0xDDDDDD;
-    static const COLOR_10K     = 0xFFD700;
-    static const COLOR_100K    = 0xF2E6C9;
+    static const COLOR_BRIGHT  = 0xFFFFFF;   // actieve waarde: puur wit
+    static const COLOR_INACT   = 0x8FA3BC;   // inactieve labels: blauwgrijs
+    // Goud blijft alleen voor lijnen, ticks en de ster.
 
     static const R_KERN  = 32;   // minuten
     static const R_24H   = 54;
@@ -147,7 +145,7 @@ class StarTimeView extends WatchUi.WatchFace {
         var minSmooth = (ShowSeconds() ? min + sec / 60.0f : min);
         var minFrac = minSmooth / 60.0f;
         drawTicks(dc, cx, cy, R_KERN - 4, R_KERN - 1, 60, COLOR_GOLD, 15);
-        drawRing(dc, cx, cy, R_KERN, minFrac, 4, 15, LABEL_MIN, COLOR_24H);
+        drawRing(dc, cx, cy, R_KERN, minFrac, 4, 15, LABEL_MIN, COLOR_INACT, true);
 
         // Centrale ster/diamant
         drawStar(dc, cx, cy);
@@ -157,7 +155,7 @@ class StarTimeView extends WatchUi.WatchFace {
         // --------------------------------------------------------------
         var hFrac = (uur24 + min / 60.0f) / 24.0f;
         drawTicks(dc, cx, cy, R_24H - 4, R_24H - 1, 24, COLOR_GOLD, 2);
-        drawRing(dc, cx, cy, R_24H, hFrac, 12, 2, LABEL_UUR, COLOR_24H);
+        drawRing(dc, cx, cy, R_24H, hFrac, 12, 2, LABEL_UUR, COLOR_INACT, false);
 
         // --------------------------------------------------------------
         // 3. SCHIJF 2: 10.000 uur (0..9000, per 1000u). Het 100-uurscijfer
@@ -165,20 +163,20 @@ class StarTimeView extends WatchUi.WatchFace {
         //    de buitenring de 100.000voud-cijfers cadeau.
         // --------------------------------------------------------------
         var frac10k = totalHours / 10000.0f;
-        drawRing(dc, cx, cy, R_1K, frac10k, 10, 1000, LABEL_K, COLOR_1K);
+        drawRing(dc, cx, cy, R_1K, frac10k, 10, 1000, LABEL_K, COLOR_INACT, false);
 
         // --------------------------------------------------------------
         // 4. SCHIJF 3: 100.000 uur (0..90000, per 10000u)
         // --------------------------------------------------------------
         var frac100k = totalHours / 100000.0f;
-        drawRing(dc, cx, cy, R_10K, frac100k, 10, 10000, LABEL_K, COLOR_10K);
+        drawRing(dc, cx, cy, R_10K, frac100k, 10, 10000, LABEL_K, COLOR_INACT, false);
 
         // --------------------------------------------------------------
         // 5. RAND: 1.000.000 uur (0..900000, per 100000u) -> tot 999.999u
         //    leesbaar (~114 jaar), zonder extra ring: zelfde vijf radii.
         // --------------------------------------------------------------
         var frac1m = totalHours / 1000000.0f;
-        drawRing(dc, cx, cy, R_100K, frac1m, 10, 100000, LABEL_K, COLOR_100K);
+        drawRing(dc, cx, cy, R_100K, frac1m, 10, 100000, LABEL_K, COLOR_INACT, false);
 
         // --------------------------------------------------------------
         // Gouden scheidsringen
@@ -207,14 +205,13 @@ class StarTimeView extends WatchUi.WatchFace {
     // Teken een roterende cijferring. De actieve waarde (die onder de
     // rode lijn staat) krijgt de highlight-kleur.
     // ------------------------------------------------------------------
-    private function drawRing(dc as Dc, cx as Lang.Number, cy as Lang.Number, radius as Lang.Number, frac as Lang.Float, steps as Lang.Number, step as Lang.Number, labelType as Lang.Number, color as Lang.Number) as Void {
+    // plain=true: label als gewone horizontale tekst (kern, voor leesbaarheid).
+    // Vergrootglas: het actieve label onder de rode lijn is een maat groter
+    // (FONT_TINY) dan de inactieve (FONT_XTINY).
+    private function drawRing(dc as Dc, cx as Lang.Number, cy as Lang.Number, radius as Lang.Number, frac as Lang.Float, steps as Lang.Number, step as Lang.Number, labelType as Lang.Number, color as Lang.Number, plain as Lang.Boolean) as Void {
         // floor i.p.v. round: het cijfer dat nog NIET voltooid is, anders kan
         // de verticale lezing inconsequent worden (bv. "57k" i.p.v. "47k").
         var active = Math.floor(frac * steps).toNumber() % steps;   // toNumber(): strenge typecheck (-l 2+) weigert % op Float
-        // Alle ringen FONT_XTINY: de buitenste drie uur-ringen waren met
-        // FONT_TINY te groot t.o.v. de ringafstand (260x260 scherm).
-        var font = Graphics.FONT_XTINY;
-
         for (var i = 0; i < steps; i++) {
             // Schermcoordinaten: +hoek = met de klok mee. Min baseAngle laat
             // de schijf tegen de klok in draaien; actieve waarde op 12u.
@@ -224,6 +221,16 @@ class StarTimeView extends WatchUi.WatchFace {
 
             var label = formatLabel(i * step, labelType);
             dc.setColor((i == active) ? COLOR_BRIGHT : color, Graphics.COLOR_TRANSPARENT);
+
+            var font = (plain || i == active) ? Graphics.FONT_TINY : Graphics.FONT_XTINY;
+
+            // Kern: horizontaal, zodat de minuten direct af te lezen zijn.
+            if (plain) {
+                var px = cx + radius * ca;
+                var py = cy + radius * sa;
+                dc.drawText(px, py, font, label, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                continue;
+            }
 
             // Boog-tekst: CI kan tekst niet roteren, dus per karakter tekenen
             // (elk teken rechtop) op posities langs de raaklijn. Exact op
