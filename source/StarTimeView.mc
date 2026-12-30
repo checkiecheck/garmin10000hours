@@ -112,6 +112,16 @@ class StarTimeView extends WatchUi.WatchFace {
         var cx = dc.getWidth() / 2;
         var cy = dc.getHeight() / 2;
 
+        // Ontwerp is gemaakt voor 260x260 (straal 130); schaal alle radii
+        // mee met het werkelijke scherm, zodat grotere Fenix-modellen
+        // (280px MIP, 454px AMOLED) de volle diameter benutten.
+        var scale = (dc.getWidth() / 2) / 130.0;
+        var rKern = R_KERN * scale;
+        var r24h = R_24H * scale;
+        var r1k = R_1K * scale;
+        var r10k = R_10K * scale;
+        var r100k = R_100K * scale;
+
         var clockTime = System.getClockTime();
         var min = clockTime.min;
         var uur24 = clockTime.hour;
@@ -121,9 +131,9 @@ class StarTimeView extends WatchUi.WatchFace {
         // Achtergrondschijven
         // --------------------------------------------------------------
         dc.setColor(COLOR_BG_RING, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx, cy, R_100K + 6);
+        dc.fillCircle(cx, cy, r100k + 6 * scale);
         dc.setColor(COLOR_BG_CORE, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx, cy, R_KERN);
+        dc.fillCircle(cx, cy, rKern);
 
         // --------------------------------------------------------------
         // LOOKING GLASS: vulkleur van het leesvenster EERST, zodat de
@@ -131,9 +141,9 @@ class StarTimeView extends WatchUi.WatchFace {
         // fillRectangle dan de ringen, anders schildert het vlak de
         // actieve cijfers weg). Rand + rode lijn pas na de ringen.
         // --------------------------------------------------------------
-        var halfW = 11;   // smaller leesvenster (was 15)
-        var topY = cy - R_100K - 6;
-        var winH = (R_100K - R_KERN) + 10;
+        var halfW = 11 * scale;   // smaller leesvenster (was 15)
+        var topY = cy - r100k - 6 * scale;
+        var winH = (r100k - rKern) + 10 * scale;
 
         dc.setColor(COLOR_WINDOW, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(cx - halfW, topY, halfW * 2, winH);
@@ -144,18 +154,18 @@ class StarTimeView extends WatchUi.WatchFace {
         var sec = clockTime.sec;
         var minSmooth = (ShowSeconds() ? min + sec / 60.0f : min);
         var minFrac = minSmooth / 60.0f;
-        drawTicks(dc, cx, cy, R_KERN - 4, R_KERN - 1, 60, COLOR_GOLD, 15);
-        drawRing(dc, cx, cy, R_KERN, minFrac, 4, 15, LABEL_MIN, COLOR_INACT, true);
+        drawTicks(dc, cx, cy, rKern - 4 * scale, rKern - 1 * scale, 60, COLOR_GOLD, 15);
+        drawRing(dc, cx, cy, rKern, minFrac, 4, 15, LABEL_MIN, COLOR_INACT, true);
 
         // Centrale ster/diamant
-        drawStar(dc, cx, cy);
+        drawStar(dc, cx, cy, scale);
 
         // --------------------------------------------------------------
         // 2. SCHIJF 1: 24 uur. 12 labels per 2u + ticks per uur.
         // --------------------------------------------------------------
         var hFrac = (uur24 + min / 60.0f) / 24.0f;
-        drawTicks(dc, cx, cy, R_24H - 4, R_24H - 1, 24, COLOR_GOLD, 2);
-        drawRing(dc, cx, cy, R_24H, hFrac, 12, 2, LABEL_UUR, COLOR_INACT, false);
+        drawTicks(dc, cx, cy, r24h - 4 * scale, r24h - 1 * scale, 24, COLOR_GOLD, 2);
+        drawRing(dc, cx, cy, r24h, hFrac, 12, 2, LABEL_UUR, COLOR_INACT, false);
 
         // --------------------------------------------------------------
         // 3. SCHIJF 2: 10.000 uur (0..9000, per 1000u). Het 100-uurscijfer
@@ -163,30 +173,30 @@ class StarTimeView extends WatchUi.WatchFace {
         //    de buitenring de 100.000voud-cijfers cadeau.
         // --------------------------------------------------------------
         var frac10k = totalHours / 10000.0f;
-        drawRing(dc, cx, cy, R_1K, frac10k, 10, 1000, LABEL_K, COLOR_INACT, false);
+        drawRing(dc, cx, cy, r1k, frac10k, 10, 1000, LABEL_K, COLOR_INACT, false);
 
         // --------------------------------------------------------------
         // 4. SCHIJF 3: 100.000 uur (0..90000, per 10000u)
         // --------------------------------------------------------------
         var frac100k = totalHours / 100000.0f;
-        drawRing(dc, cx, cy, R_10K, frac100k, 10, 10000, LABEL_K, COLOR_INACT, false);
+        drawRing(dc, cx, cy, r10k, frac100k, 10, 10000, LABEL_K, COLOR_INACT, false);
 
         // --------------------------------------------------------------
         // 5. RAND: 1.000.000 uur (0..900000, per 100000u) -> tot 999.999u
         //    leesbaar (~114 jaar), zonder extra ring: zelfde vijf radii.
         // --------------------------------------------------------------
         var frac1m = totalHours / 1000000.0f;
-        drawRing(dc, cx, cy, R_100K, frac1m, 10, 100000, LABEL_K, COLOR_INACT, false);
+        drawRing(dc, cx, cy, r100k, frac1m, 10, 100000, LABEL_K, COLOR_INACT, false);
 
         // --------------------------------------------------------------
         // Gouden scheidsringen
         // --------------------------------------------------------------
         dc.setColor(COLOR_GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.drawCircle(cx, cy, R_KERN);
-        dc.drawCircle(cx, cy, R_24H);
-        dc.drawCircle(cx, cy, R_1K);
-        dc.drawCircle(cx, cy, R_10K);
-        dc.drawCircle(cx, cy, R_100K);
+        dc.drawCircle(cx, cy, rKern);
+        dc.drawCircle(cx, cy, r24h);
+        dc.drawCircle(cx, cy, r1k);
+        dc.drawCircle(cx, cy, r10k);
+        dc.drawCircle(cx, cy, r100k);
 
         // --------------------------------------------------------------
         // LOOKING GLASS, deel 2: rand van het venster + rode lijn op 12 uur
@@ -197,7 +207,7 @@ class StarTimeView extends WatchUi.WatchFace {
 
         dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(4);   // dikkere rode leeslijn (was 2)
-        dc.drawLine(cx, topY - 2, cx, cy - R_KERN + 2);
+        dc.drawLine(cx, topY - 2 * scale, cx, cy - rKern + 2 * scale);
         dc.setPenWidth(1);
     }
 
@@ -265,16 +275,16 @@ class StarTimeView extends WatchUi.WatchFace {
         }
     }
 
-    private function drawStar(dc as Dc, cx as Lang.Number, cy as Lang.Number) as Void {
+    private function drawStar(dc as Dc, cx as Lang.Number, cy as Lang.Number, s as Lang.Float) as Void {
         dc.setColor(COLOR_GOLD, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon([
-            [cx, cy - 9], [cx + 4, cy - 3], [cx + 9, cy], [cx + 4, cy + 3],
-            [cx, cy + 9], [cx - 4, cy + 3], [cx - 9, cy], [cx - 4, cy - 3]
+            [cx, cy - 9 * s], [cx + 4 * s, cy - 3 * s], [cx + 9 * s, cy], [cx + 4 * s, cy + 3 * s],
+            [cx, cy + 9 * s], [cx - 4 * s, cy + 3 * s], [cx - 9 * s, cy], [cx - 4 * s, cy - 3 * s]
         ]);
         dc.setColor(COLOR_BRIGHT, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon([
-            [cx, cy - 5], [cx + 2, cy - 2], [cx + 5, cy], [cx + 2, cy + 2],
-            [cx, cy + 5], [cx - 2, cy + 2], [cx - 5, cy], [cx - 2, cy - 2]
+            [cx, cy - 5 * s], [cx + 2 * s, cy - 2 * s], [cx + 5 * s, cy], [cx + 2 * s, cy + 2 * s],
+            [cx, cy + 5 * s], [cx - 2 * s, cy + 2 * s], [cx - 5 * s, cy], [cx - 2 * s, cy - 2 * s]
         ]);
     }
 

@@ -15,7 +15,7 @@ jobs:
     env:
       # Device-id's (monkeyc -d). Voeg hier gerust meer devices toe.
       DEVICES: >-
-        fenix7pro fenix7 fenix7spro fenix7xpro
+        fenix7pro fenix7 fenix7spro fenix7xpro fenix847mm
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
