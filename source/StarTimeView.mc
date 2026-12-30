@@ -63,7 +63,9 @@ class StarTimeView extends WatchUi.WatchFace {
     static const R_24H   = 54;
     static const R_1K    = 76;
     static const R_10K   = 98;
-    static const R_100K  = 120;  // buitenrand (scherm is 130)
+    static const R_100K  = 124;  // buitenrand. Max ~120 om "900k" bij 3/9 uur
+                                 // volledig op het ronde scherm (straal 130) te
+                                 // houden; 124 accepteert ~3px clip daar.
 
     function initialize() {
         WatchFace.initialize();
