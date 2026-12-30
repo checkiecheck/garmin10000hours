@@ -86,7 +86,7 @@ class StarTimeView extends WatchUi.WatchFace {
         return (mCx + (x - 130) * mScale).toNumber();
     }
 
-    private function py(y as Lang.Number) as Lang.Number {
+    private function py(y as Lang.Number or Lang.Float) as Lang.Number {
         return (mCy + (y - 130) * mScale).toNumber();
     }
 
