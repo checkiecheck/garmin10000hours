@@ -1,18 +1,25 @@
-
-//! StarTime watchface: draaiende uren-schijven (minuten / 24u / 10k / 100k / 1M)
+//! StarTime watchface: concept 3d "Impossible Watch" (Tarka-stijl)
 //! Garmin Fenix 7 Pro (260x260), Connect IQ 5+ / Monkey C
 //!
 //! App-entry is StarTimeApp (Application.AppBase); die levert de watchface-view
-//! én het instellingenmenu op het horloge (getSettingsView, API 3.2.0+).
+//! en het instellingenmenu op het horloge (getSettingsView, API 3.2.0+).
+//!
+//! Ontwerp (260px ontwerpruimte, alles schaalt mee met het scherm):
+//!   - Witte wijzerplaat met 3 "knoppen": 100k (linksboven), 10k (rechtsboven),
+//!     1k (linksonder, met eigen oranje halo). Gedeelde oranje pill achter de
+//!     twee bovenste knoppen.
+//!   - Geen cijfers in de knoppen; per knop een ROOD voortgangsstipje dat 1
+//!     rondje per decennium draait (van 12 uur, met de klok mee).
+//!   - Knoppen lijken verhoogd: grijze slagschaduw onder-rechts + wit
+//!     highlight-boogje linksboven (geen gradients: MIP-scherm dithert die).
+//!   - 100-uur-dot-matrix (2x5) in het midden, oranje gevuld / grijs leeg.
+//!   - Digitale 24u-tijd rechtsonder; kiest zelf de grootste font die past
+//!     (TIME_MAX_W), zodat het leesbaar blijft zonder tegen de rest aan te
+//!     schuren.
 //!
 //! Benodigde properties (resources/resources.xml, type number):
-//!   StartYear, StartMonth, StartDay, StartHour  -> startmoment lokale tijd
-//!   HourOffset                                 -> correctie in uren (mag 0 zijn)
-//!   ShowSeconds (optioneel, boolean)           -> tweede-teller meenemen in kern
-//!
-//! LET OP: een watchface krijgt normaal 1x per minuut een update. Wil je een
-//! vloeiende seconden-beweging, kijk dan naar partial updates / onPartialUpdate
-//! in de Connect IQ 5+ docs (koste extra batterij).
+//!   StartYear, StartMonth, StartDay, StartHour -> startmoment lokale tijd
+//!   HourOffset                                -> correctie in uren (mag 0)
 
 import Toybox.Lang;
 import Toybox.WatchUi;
@@ -26,8 +33,7 @@ import Toybox.Application.Properties;
 
 // ======================================================================
 // APP: entry-klasse. Connect IQ roept getSettingsView() HIER aan, niet op
-// de WatchFace-klasse. Zonder deze klasse verschijnt het instellingenmenu
-// op het horloge niet.
+// de WatchFace-klasse.
 // ======================================================================
 class StarTimeApp extends Application.AppBase {
 
@@ -48,40 +54,46 @@ class StarTimeApp extends Application.AppBase {
 
 class StarTimeView extends WatchUi.WatchFace {
 
-    // Palet: houd alle kleuren hier bij elkaar (24-bit, geen ARGB!)
-    static const COLOR_BG_RING = 0x0A1931;   // donkerblauw
-    static const COLOR_BG_CORE = 0x050E21;   // diep navy kern
-    static const COLOR_WINDOW  = 0x14335C;   // leesvenster (vulkleur, geen alpha)
-    static const COLOR_GOLD    = 0xC5A059;   // ringen / ster
-    static const COLOR_BRIGHT  = 0xFFFFFF;   // actieve waarde: puur wit
-    static const COLOR_INACT   = 0x8FA3BC;   // inactieve labels: blauwgrijs
-    // Goud blijft alleen voor lijnen, ticks en de ster.
+    // Palet (24-bit, geen ARGB: MIP dithert half-transparant).
+    static const COLOR_BG     = 0x000000;   // achtergrond buiten de wijzerplaat
+    static const COLOR_DIAL   = 0xFFFFFF;   // witte wijzerplaat
+    static const COLOR_BTN    = 0xEEEEEE;   // knop-vlak (net niet wit, dan is de
+                                            // witte highlight-boog zichtbaar)
+    static const COLOR_EDGE   = 0xAAAAAA;   // dunne knoprand
+    static const COLOR_SHADOW = 0x555555;   // slagschaduw (verhoogd-effect)
+    static const COLOR_ORANGE = 0xFF5500;   // pill / halo / gevulde dots
+    static const COLOR_DOT    = 0xFF2200;   // rode voortgangsstipjes
+    static const COLOR_EMPTY  = 0x999999;   // lege 100u-dots (omtrek)
+    static const COLOR_TEXT  = 0x000000;   // captions + tijd
 
-    static const R_KERN  = 32;   // minuten
-    static const R_24H   = 54;
-    static const R_1K    = 76;
-    static const R_10K   = 98;
-    static const R_100K  = 124;  // buitenrand. Max ~120 om "900k" bij 3/9 uur
-                                 // volledig op het ronde scherm (straal 130) te
-                                 // houden; 124 accepteert ~3px clip daar.
+    // Max breedte (ontwerppx) van de digitale tijd; grotere font wordt
+    // afgevallen naar de kleinere. Tweak hier om "te passen en te meten".
+    static const TIME_MAX_W = 112;
+
+    // Schaal/HUD: ontwerp is 260x260 (middelpunt 130,130); px()/py() vertalen
+    // ontwerpcoordinaten naar het werkelijke scherm.
+    var mCx = 130;
+    var mCy = 130;
+    var mScale = 1.0f;
 
     function initialize() {
         WatchFace.initialize();
     }
 
-    function onLayout(dc as Dc) as Void {
-        // Hier later evt. custom fonts laden via Loader/ResourceManager.
+    private function px(x as Lang.Number) as Lang.Float {
+        return mCx + (x - 130) * mScale;
+    }
+
+    private function py(y as Lang.Number) as Lang.Float {
+        return mCy + (y - 130) * mScale;
     }
 
     // ------------------------------------------------------------------
-    // Totaal verstreken uren sinds het startmoment.
-    // StartYear/Month/Day/Hour wordt geinterpreteerd met de timezone-offset
-    // van dat moment (afronding tot 1u, verwaarloosbaar tegenover een
-    // 100.000u-schaal).
+    // Totaal verstreken uren sinds het startmoment ( lokale muurtijd,
+    // tz-offset in seconden meegenomen ).
     // ------------------------------------------------------------------
     private function getElapsedHours() as Lang.Float {
         var nowSec = Time.now().value().toLong();
-        var startSec;
 
         var startMoment = Gregorian.moment({
             :year   => Properties.getValue("StartYear") as Lang.Number,
@@ -91,12 +103,11 @@ class StarTimeView extends WatchUi.WatchFace {
             :minute => 0,
             :second => 0
         });
-        // Gregorian.moment interpreteert de velden als UTC; trek de
-        // huidige timezone-offset af om lokale muurtijd te benaderen.
-        // (Kleine afwijking bij DST-wissels: max. 1u op 100.000u.)
+        // Gregorian.moment interpreteert de velden als UTC; trek de huidige
+        // timezone-offset af om lokale muurtijd te benaderen.
         // NB: timeZoneOffset is in SECONDEN (geen minuten!).
         var tzOffsetSec = System.getClockTime().timeZoneOffset;
-        startSec = startMoment.value().toLong() - tzOffsetSec;
+        var startSec = startMoment.value().toLong() - tzOffsetSec;
 
         var offsetUur = Properties.getValue("HourOffset");
         var extra = (offsetUur == null) ? 0.0f : offsetUur.toFloat();
@@ -106,228 +117,145 @@ class StarTimeView extends WatchUi.WatchFace {
     }
 
     function onUpdate(dc as Dc) as Void {
-        dc.setColor(COLOR_BG_RING, COLOR_BG_RING);
+        dc.setColor(COLOR_BG, COLOR_BG);
         dc.clear();
 
-        var cx = dc.getWidth() / 2;
-        var cy = dc.getHeight() / 2;
-
-        // Ontwerp is gemaakt voor 260x260 (straal 130); schaal alle radii
-        // mee met het werkelijke scherm, zodat grotere Fenix-modellen
-        // (280px MIP, 454px AMOLED) de volle diameter benutten.
-        var scale = (dc.getWidth() / 2) / 130.0;
-        var rKern = R_KERN * scale;
-        var r24h = R_24H * scale;
-        var r1k = R_1K * scale;
-        var r10k = R_10K * scale;
-        var r100k = R_100K * scale;
+        mCx = dc.getWidth() / 2;
+        mCy = dc.getHeight() / 2;
+        mScale = (dc.getWidth() / 2) / 130.0f;
 
         var clockTime = System.getClockTime();
-        var min = clockTime.min;
-        var uur24 = clockTime.hour;
-        var totalHours = getElapsedHours();
+        var hours = getElapsedHours();
+        var hTotal = hours.toNumber();   // Number (float) maar < 2^24, modulo is veilig
 
         // --------------------------------------------------------------
-        // Achtergrondschijven
+        // 1. Witte wijzerplaat + oranje pill achter de twee bovenste knoppen
         // --------------------------------------------------------------
-        dc.setColor(COLOR_BG_RING, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx, cy, r100k + 6 * scale);
-        dc.setColor(COLOR_BG_CORE, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx, cy, rKern);
+        dc.setColor(COLOR_DIAL, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(mCx, mCy, 124 * mScale);
+
+        dc.setColor(COLOR_ORANGE, Graphics.COLOR_TRANSPARENT);
+        // Pill = rechthoek + twee eindcirkels (geen fillRoundedRectangle nodig).
+        dc.fillRectangle(px(76), py(26), 108 * mScale, 90 * mScale);
+        dc.fillCircle(px(76), py(71), 45 * mScale);
+        dc.fillCircle(px(184), py(71), 45 * mScale);
 
         // --------------------------------------------------------------
-        // LOOKING GLASS: vulkleur van het leesvenster EERST, zodat de
-        // ringcijfers op 12 uur er BOVENOP getekend worden (fix: eerst
-        // fillRectangle dan de ringen, anders schildert het vlak de
-        // actieve cijfers weg). Rand + rode lijn pas na de ringen.
+        // 2. Knoppen (verhoogd: schaduw -> vul -> rand -> highlight)
+        //    1k-knop krijgt eerst zijn eigen oranje halo (met schaduw).
         // --------------------------------------------------------------
-        var halfW = 11 * scale;   // smaller leesvenster (was 15)
-        var topY = cy - r100k - 6 * scale;
-        var winH = (r100k - rKern) + 10 * scale;
+        dc.setColor(COLOR_SHADOW, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(px(68) + 4 * mScale, py(192) + 5 * mScale, 33 * mScale);
+        dc.setColor(COLOR_ORANGE, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(px(68), py(192), 32 * mScale);
 
-        dc.setColor(COLOR_WINDOW, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(cx - halfW, topY, halfW * 2, winH);
-
-        // --------------------------------------------------------------
-        // 1. KERN: minuten (0-59). 4 labels (00/15/30/45) + minorticks per minuut.
-        // --------------------------------------------------------------
-        var sec = clockTime.sec;
-        var minSmooth = (ShowSeconds() ? min + sec / 60.0f : min);
-        var minFrac = minSmooth / 60.0f;
-        drawTicks(dc, cx, cy, rKern - 4 * scale, rKern - 1 * scale, 60, COLOR_GOLD, 15);
-        drawRing(dc, cx, cy, rKern, minFrac, 4, 15, LABEL_MIN, COLOR_INACT, true);
-
-        // Centraal digitaal readout (Tarka-achtig): totaal verstreken
-        // uren, direct afleesbaar in de kern. De ringen eromheen blijven
-        // de draaiende voortgangsschijven per decennium.
-        dc.setColor(COLOR_BRIGHT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy, Graphics.FONT_XTINY, formatHours(totalHours), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        drawRaisedButton(dc, 75, 71, 34, true);
+        drawRaisedButton(dc, 185, 71, 34, true);
+        drawRaisedButton(dc, 68, 192, 26, false);   // schaduw zit al om de halo
 
         // --------------------------------------------------------------
-        // 2. SCHIJF 1: 24 uur. 12 labels per 2u + ticks per uur.
+        // 3. Rode voortgangsstipjes: 1 rondje per decennium, vanaf 12 uur
+        //    met de klok mee. 47.311u -> 47% / 73% / 31%.
         // --------------------------------------------------------------
-        var hFrac = (uur24 + min / 60.0f) / 24.0f;
-        drawTicks(dc, cx, cy, r24h - 4 * scale, r24h - 1 * scale, 24, COLOR_GOLD, 2);
-        drawRing(dc, cx, cy, r24h, hFrac, 12, 2, LABEL_UUR, COLOR_INACT, false);
+        drawProgressDot(dc, 75, 71, 34, (hTotal % 100000) / 100000.0f);
+        drawProgressDot(dc, 185, 71, 34, (hTotal % 10000) / 10000.0f);
+        drawProgressDot(dc, 68, 192, 26, (hTotal % 1000) / 1000.0f);
 
         // --------------------------------------------------------------
-        // 3. SCHIJF 2: 10.000 uur (0..9000, per 1000u). Het 100-uurscijfer
-        //    slaan we bewust over (1 stap per ~4 dagen is te fijn); zo krijgt
-        //    de buitenring de 100.000voud-cijfers cadeau.
+        // 4. Captions (geen cijfers in de knoppen, units eronder)
         // --------------------------------------------------------------
-        var frac10k = totalHours / 10000.0f;
-        drawRing(dc, cx, cy, r1k, frac10k, 10, 1000, LABEL_K, COLOR_INACT, false);
+        dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(px(75), py(124), Graphics.FONT_XTINY, "100k", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(185), py(124), Graphics.FONT_XTINY, "10k", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(68), py(236), Graphics.FONT_XTINY, "1k", Graphics.TEXT_JUSTIFY_CENTER);
 
         // --------------------------------------------------------------
-        // 4. SCHIJF 3: 100.000 uur (0..90000, per 10000u)
+        // 5. 100-uur-dot-matrix (2x5), links van het tijd-blok.
+        //    47.311u -> 11 uur in de honderd -> 1 gevulde dot.
         // --------------------------------------------------------------
-        var frac100k = totalHours / 100000.0f;
-        drawRing(dc, cx, cy, r10k, frac100k, 10, 10000, LABEL_K, COLOR_INACT, false);
+        var filled = Math.floor((hTotal % 100) / 10.0f).toNumber();
+        var idx = 0;
+        for (var row = 0; row < 2; row++) {
+            for (var col = 0; col < 5; col++) {
+                var dx = 94 + col * 13;
+                var dy = 113.5 + row * 13;
+                if (idx < filled) {
+                    dc.setColor(COLOR_ORANGE, Graphics.COLOR_TRANSPARENT);
+                    dc.fillCircle(px(dx), py(dy), 5 * mScale);
+                } else {
+                    dc.setColor(COLOR_EMPTY, Graphics.COLOR_TRANSPARENT);
+                    dc.drawCircle(px(dx), py(dy), 3.5 * mScale);
+                }
+                idx++;
+            }
+        }
+        dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(px(120), py(152), Graphics.FONT_XTINY, "100u", Graphics.TEXT_JUSTIFY_CENTER);
 
         // --------------------------------------------------------------
-        // 5. RAND: 1.000.000 uur (0..900000, per 100000u) -> tot 999.999u
-        //    leesbaar (~114 jaar), zonder extra ring: zelfde vijf radii.
+        // 6. Digitale 24u-tijd rechtsonder. Grootste font dat in
+        //    TIME_MAX_W past; recht uitgelijnd zodat de rechterrand netjes
+        //    binnen de wijzerplaat blijft en er ruimte overblijft naar de
+        //    dot-matrix en de 1k-knop.
         // --------------------------------------------------------------
-        var frac1m = totalHours / 1000000.0f;
-        drawRing(dc, cx, cy, r100k, frac1m, 10, 100000, LABEL_K, COLOR_INACT, false);
+        var timeStr = pad2(clockTime.hour) + ":" + pad2(clockTime.min);
+        var limit = TIME_MAX_W * mScale;
+        var font = Graphics.FONT_XTREME;
+        if (dc.getTextWidthInPixels(timeStr, font) > limit) {
+            font = Graphics.FONT_LARGE;
+        }
+        if (dc.getTextWidthInPixels(timeStr, font) > limit) {
+            font = Graphics.FONT_MEDIUM;
+        }
+        dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(px(200), py(222), font, timeStr, Graphics.TEXT_JUSTIFY_RIGHT);
+    }
 
-        // --------------------------------------------------------------
-        // Gouden scheidsringen
-        // --------------------------------------------------------------
-        dc.setColor(COLOR_GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.drawCircle(cx, cy, rKern);
-        dc.drawCircle(cx, cy, r24h);
-        dc.drawCircle(cx, cy, r1k);
-        dc.drawCircle(cx, cy, r10k);
-        dc.drawCircle(cx, cy, r100k);
+    // ------------------------------------------------------------------
+    // "Verhoogde" knop: grijze slagschaduw onder-rechts, iets-grijze vul,
+    // dunne rand en een wit highlight-boogje linksboven (chord, pen 2px).
+    // Geen gradients: MIP dithert die naar stippel; vast grijs is cleaner.
+    // ------------------------------------------------------------------
+    private function drawRaisedButton(dc as Dc, x as Lang.Number, y as Lang.Number, r as Lang.Number, withShadow as Lang.Boolean) as Void {
+        if (withShadow) {
+            dc.setColor(COLOR_SHADOW, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(px(x) + 4 * mScale, py(y) + 5 * mScale, (r + 1) * mScale);
+        }
+        dc.setColor(COLOR_BTN, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(px(x), py(y), r * mScale);
+        dc.setColor(COLOR_EDGE, Graphics.COLOR_TRANSPARENT);
+        dc.drawCircle(px(x), py(y), r * mScale);
 
-        // --------------------------------------------------------------
-        // LOOKING GLASS, deel 2: rand van het venster + rode lijn op 12 uur
-        // ( na de ringen, zodat ze over de cijfers heen liggen).
-        // --------------------------------------------------------------
-        dc.setColor(COLOR_GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.drawRectangle(cx - halfW, topY, halfW * 2, winH);
-
-        dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(4);   // dikkere rode leeslijn (was 2)
-        dc.drawLine(cx, topY - 2 * scale, cx, cy - rKern + 2 * scale);
+        // Highlight: korte chord linksboven (ca. 200-250 graden).
+        var a1 = Math.PI * 1.09;
+        var a2 = Math.PI * 1.41;
+        var rr = (r - 3) * mScale;
+        dc.setColor(COLOR_DIAL, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2 * mScale);
+        dc.drawLine(px(x) + rr * Math.cos(a1), py(y) + rr * Math.sin(a1),
+                    px(x) + rr * Math.cos(a2), py(y) + rr * Math.sin(a2));
         dc.setPenWidth(1);
     }
 
-    // ------------------------------------------------------------------
-    // Teken een roterende cijferring. De actieve waarde (die onder de
-    // rode lijn staat) krijgt de highlight-kleur.
-    // ------------------------------------------------------------------
-    // plain=true: label als gewone horizontale tekst (kern, voor leesbaarheid).
-    // Vergrootglas: het actieve label onder de rode lijn is een maat groter
-    // (FONT_TINY) dan de inactieve (FONT_XTINY).
-    private function drawRing(dc as Dc, cx as Lang.Number, cy as Lang.Number, radius as Lang.Number, frac as Lang.Float, steps as Lang.Number, step as Lang.Number, labelType as Lang.Number, color as Lang.Number, plain as Lang.Boolean) as Void {
-        // floor i.p.v. round: het cijfer dat nog NIET voltooid is, anders kan
-        // de verticale lezing inconsequent worden (bv. "57k" i.p.v. "47k").
-        var active = Math.floor(frac * steps).toNumber() % steps;   // toNumber(): strenge typecheck (-l 2+) weigert % op Float
-        for (var i = 0; i < steps; i++) {
-            // Schermcoordinaten: +hoek = met de klok mee. Min baseAngle laat
-            // de schijf tegen de klok in draaien; actieve waarde op 12u.
-            var angle = (-Math.PI / 2.0) + (i * 2.0 * Math.PI / steps) - (frac * 2.0 * Math.PI);
-            var ca = Math.cos(angle);
-            var sa = Math.sin(angle);
-
-            var label = formatLabel(i * step, labelType);
-            dc.setColor((i == active) ? COLOR_BRIGHT : color, Graphics.COLOR_TRANSPARENT);
-
-            var font = (plain || i == active) ? Graphics.FONT_TINY : Graphics.FONT_XTINY;
-
-            // Kern: horizontaal, zodat de minuten direct af te lezen zijn.
-            if (plain) {
-                var px = cx + radius * ca;
-                var py = cy + radius * sa;
-                dc.drawText(px, py, font, label, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-                continue;
-            }
-
-            // Boog-tekst: CI kan tekst niet roteren, dus per karakter tekenen
-            // (elk teken rechtop) op posities langs de raaklijn. Exact op
-            // 12/3/6/9 uur; ertussenin volgt de tekst de ronding van de ring.
-            // Raaklijn-richting op dit punt: (-sin, cos).
-            var total = dc.getTextWidthInPixels(label, font);
-            var nChars = label.length();
-            var adv = 0;
-            for (var c = 0; c < nChars; c++) {
-                var ch = label.substring(c, c + 1);
-                var cw = dc.getTextWidthInPixels(ch, font);
-                var along = adv + (cw / 2.0) - (total / 2.0);   // positie t.o.v. label-midden
-                var tx = cx + radius * ca - along * sa;
-                var ty = cy + radius * sa + along * ca;
-                dc.drawText(tx, ty, font, ch, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-                adv += cw;
-            }
-        }
+    // Rood stipje op de knop zelf: hoek = -90deg + frac * 360deg (met de klok
+    // mee vanaf 12 uur), op radius r-10 zodat hij net binnen de rand valt.
+    private function drawProgressDot(dc as Dc, x as Lang.Number, y as Lang.Number, r as Lang.Number, frac as Lang.Float) as Void {
+        var ang = (-Math.PI / 2.0f) + frac * 2.0f * Math.PI;
+        var rd = (r - 10) * mScale;
+        dc.setColor(COLOR_DOT, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(px(x) + rd * Math.cos(ang), py(y) + rd * Math.sin(ang), 5 * mScale);
     }
 
-    // Minorticks langs een ring (bijv. 60 tikken = elke minuut).
-    // skipEvery > 0: sla de tick over op elke label-positie (elke N), zodat
-    // het label vrij op de cirkellijn kan liggen.
-    private function drawTicks(dc as Dc, cx as Lang.Number, cy as Lang.Number, rIn as Lang.Number, rOut as Lang.Number, count as Lang.Number, color as Lang.Number, skipEvery as Lang.Number) as Void {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        for (var i = 0; i < count; i++) {
-            if (skipEvery > 0 && (i % skipEvery) == 0) { continue; }
-            var a = (-Math.PI / 2.0) + (i * 2.0 * Math.PI / count);
-            var ca = Math.cos(a);
-            var sa = Math.sin(a);
-            dc.drawLine(cx + rIn * ca, cy + rIn * sa, cx + rOut * ca, cy + rOut * sa);
-        }
+    private function pad2(v as Lang.Number) as Lang.String {
+        return (v < 10 ? "0" : "") + v.toString();
     }
-
-    // 47311 -> "47.311u"; 1000000 -> "1.000.000u"
-    private function formatHours(h as Lang.Float) as Lang.String {
-        var n = h.toNumber();
-        var s = n.toString();
-        var out = "";
-        var len = s.length();
-        for (var i = 0; i < len; i++) {
-            out = s.substring(len - 1 - i, len - i) + out;
-            var rest = i + 1;
-            if ((rest % 3 == 0) && (rest < len)) {
-                out = "." + out;
-            }
-        }
-        return out + "u";
-    }
-
-    private function formatLabel(val as Lang.Number, labelType as Lang.Number) as Lang.String {
-        if (labelType == LABEL_K) {
-            if (val >= 1000) {
-                return (val / 1000).toString() + "k";
-            }
-            return val.toString();
-        }
-        if (labelType == LABEL_MIN) {
-            return (val < 10 ? "0" : "") + val.toString();
-        }
-        return val.toString();  // LABEL_UUR
-    }
-
-    private function ShowSeconds() as Lang.Boolean {
-        var v = Properties.getValue("ShowSeconds");
-        return (v != null) ? v as Lang.Boolean : false;
-    }
-
-    static const LABEL_MIN = 0;
-    static const LABEL_UUR = 1;
-    static const LABEL_K = 2;
 }
 
 // ======================================================================
 // ON-DEVICE SETTINGS (API 3.2.0+)
-// Via StarTimeApp.getSettingsView() verschijnen deze instellingen in het
-// systeem Watch Face-menu op het horloge. Wijzigingen worden direct met
-// AppBase.setProperty() opgeslagen (deprecated maar functioneel in CI 5;
-// Properties heeft geen setter-API) en worden bij de volgende update
-// opgepakt.
 // ======================================================================
 
-// NB: BehaviorDelegate (niet InputDelegate): onNextPage/onPreviousPage/
-// onSelect heten "behaviors" en worden alleen via BehaviorDelegate aangeroepen.
+// NB: BehaviorDelegate (niet InputDelegate).
 class StarTimeSettingsDelegate extends WatchUi.BehaviorDelegate {
     var cursor = 0;   // 0..5: geselecteerde rij
 
@@ -336,7 +264,6 @@ class StarTimeSettingsDelegate extends WatchUi.BehaviorDelegate {
     }
     static const ROW_COUNT = 6;
 
-    // Rij-definities: [propertyId, label, min, max, isBoolean]
     private function rowDef(i as Lang.Number) as Lang.Array {
         if (i == 0) { return ["StartYear",  "Start: jaar",      1970, 2100, false]; }
         if (i == 1) { return ["StartMonth", "Start: maand",     1,    12,   false]; }
@@ -346,7 +273,6 @@ class StarTimeSettingsDelegate extends WatchUi.BehaviorDelegate {
         return         ["ShowSeconds", "Seconden in kern", 0,    1,    true];
     }
 
-    // Huidige waarde van een rij (met fallback op de resource-default).
     public function currentValue(i as Lang.Number) as Lang.Number {
         var d = rowDef(i);
         var v = Properties.getValue(d[0]);
@@ -381,7 +307,7 @@ class StarTimeSettingsDelegate extends WatchUi.BehaviorDelegate {
 
     function onSelect() as Lang.Boolean {
         var d = rowDef(cursor);
-        var startIndex = currentValue(cursor) - d[2];   // index binnen de range
+        var startIndex = currentValue(cursor) - d[2];
         var picker = new WatchUi.Picker({
             :title => new WatchUi.Text({
                 :text => d[1],
@@ -398,8 +324,6 @@ class StarTimeSettingsDelegate extends WatchUi.BehaviorDelegate {
     }
 }
 
-// Picker-fabriek voor numerieke waarden (en aan/uit als boolean).
-// NB: getDrawable/getValue ontvangen de ITEM-INDEX (0..n-1), niet de waarde.
 class StarTimePickerFactory extends WatchUi.PickerFactory {
     var min as Lang.Number;
     var max as Lang.Number;
@@ -448,8 +372,7 @@ class StarTimePickerDelegate extends WatchUi.PickerDelegate {
         isBool = booleanField;
     }
 
-    // onAccept ontvangt een Lang.Array (een element per pattern-kolom).
-    // NB: geen type-annotatie herdeclareren in een override (monkeyc-error).
+    // NB: geen type-annotatie herdeclareren in een override.
     function onAccept(values) as Lang.Boolean {
         var value = values[0];
         if (isBool) {
@@ -461,8 +384,6 @@ class StarTimePickerDelegate extends WatchUi.PickerDelegate {
         return true;
     }
 
-    // BACK in de picker: sluit zonder op te slaan. popView() wordt door
-    // de Picker NIET automatisch aangeroepen.
     function onCancel() as Lang.Boolean {
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
         return true;
