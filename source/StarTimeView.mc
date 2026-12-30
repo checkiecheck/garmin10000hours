@@ -211,7 +211,7 @@ class StarTimeView extends WatchUi.WatchFace {
     private function drawRing(dc as Dc, cx as Lang.Number, cy as Lang.Number, radius as Lang.Number, frac as Lang.Float, steps as Lang.Number, step as Lang.Number, labelType as Lang.Number, color as Lang.Number) as Void {
         // floor i.p.v. round: het cijfer dat nog NIET voltooid is, anders kan
         // de verticale lezing inconsequent worden (bv. "57k" i.p.v. "47k").
-        var active = Math.floor(frac * steps) % steps;
+        var active = Math.floor(frac * steps).toNumber() % steps;   // toNumber(): strenge typecheck (-l 2+) weigert % op Float
         var font = (steps <= 10) ? Graphics.FONT_TINY : Graphics.FONT_XTINY;
 
         for (var i = 0; i < steps; i++) {

@@ -61,6 +61,14 @@ jobs:
             echo "::warning::No CONNECTIQ_DEVELOPER_KEY_BASE64 secret set; PRGs are signed with an ephemeral key and cannot be sideloaded."
           fi
 
+      # Strikte typecheck (-l 2): het nieuwe type-systeem weigert bv. % op
+      # een Float, wat bij de default (gradual, -l 1) pas op het horloge
+      # fout gaat. De PRG uit deze stap is een bijproduct en wordt weggegooid.
+      - name: Stricter type check (-l 2)
+        run: |
+          monkeyc -f monkey.jungle -d fenix7pro -o "$RUNNER_TEMP/typecheck.prg" -y "$RUNNER_TEMP/developer_key.der" -l 2
+          rm -f "$RUNNER_TEMP/typecheck.prg"
+
       - name: Build PRG per device
         run: |
           set -e
