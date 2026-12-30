@@ -167,9 +167,9 @@ class StarTimeView extends WatchUi.WatchFace {
         // 4. Captions (geen cijfers in de knoppen, units eronder)
         // --------------------------------------------------------------
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(px(75), py(124), Graphics.FONT_XTINY, "100k", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(px(185), py(124), Graphics.FONT_XTINY, "10k", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(px(68), py(236), Graphics.FONT_XTINY, "1k", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(75), py(128), Graphics.FONT_XTINY, "100k", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(185), py(128), Graphics.FONT_XTINY, "10k", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(68), py(234), Graphics.FONT_XTINY, "1k", Graphics.TEXT_JUSTIFY_CENTER);
 
         // --------------------------------------------------------------
         // 5. 100-uur-dot-matrix (2x5), links van het tijd-blok.
@@ -179,7 +179,7 @@ class StarTimeView extends WatchUi.WatchFace {
         var idx = 0;
         for (var row = 0; row < 2; row++) {
             for (var col = 0; col < 5; col++) {
-                var dx = 94 + col * 13;
+                var dx = 104 + col * 13;   // matrix op dial-centrum (130)
                 var dy = 113.5 + row * 13;
                 if (idx < filled) {
                     dc.setColor(COLOR_ORANGE, Graphics.COLOR_TRANSPARENT);
@@ -192,7 +192,7 @@ class StarTimeView extends WatchUi.WatchFace {
             }
         }
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(px(120), py(152), Graphics.FONT_XTINY, "100u", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(130), py(152), Graphics.FONT_XTINY, "100u", Graphics.TEXT_JUSTIFY_CENTER);
 
         // --------------------------------------------------------------
         // 6. Digitale 24u-tijd rechtsonder. Grootste font dat in
