@@ -219,12 +219,28 @@ class StarTimeView extends WatchUi.WatchFace {
             // Schermcoordinaten: +hoek = met de klok mee. Min baseAngle laat
             // de schijf tegen de klok in draaien; actieve waarde op 12u.
             var angle = (-Math.PI / 2.0) + (i * 2.0 * Math.PI / steps) - (frac * 2.0 * Math.PI);
-            var tx = cx + radius * Math.cos(angle);
-            var ty = cy + radius * Math.sin(angle);
+            var ca = Math.cos(angle);
+            var sa = Math.sin(angle);
 
             var label = formatLabel(i * step, labelType);
             dc.setColor((i == active) ? COLOR_BRIGHT : color, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(tx, ty, font, label, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+            // Boog-tekst: CI kan tekst niet roteren, dus per karakter tekenen
+            // (elk teken rechtop) op posities langs de raaklijn. Exact op
+            // 12/3/6/9 uur; ertussenin volgt de tekst de ronding van de ring.
+            // Raaklijn-richting op dit punt: (-sin, cos).
+            var total = dc.stringWidth(label, font);
+            var nChars = label.length();
+            var adv = 0;
+            for (var c = 0; c < nChars; c++) {
+                var ch = label.substring(c, c + 1);
+                var cw = dc.stringWidth(ch, font);
+                var along = adv + (cw / 2.0) - (total / 2.0);   // positie t.o.v. label-midden
+                var tx = cx + radius * ca - along * sa;
+                var ty = cy + radius * sa + along * ca;
+                dc.drawText(tx, ty, font, ch, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                adv += cw;
+            }
         }
     }
 
