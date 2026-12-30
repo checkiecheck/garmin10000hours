@@ -80,12 +80,14 @@ class StarTimeView extends WatchUi.WatchFace {
         WatchFace.initialize();
     }
 
-    private function px(x as Lang.Number) as Lang.Float {
-        return mCx + (x - 130) * mScale;
+    // Afgerond naar hele ontwerppixels: dc.drawText() eist Lang.Number
+    // (geen Float) voor x/y. Op grotere schermen blijft de afronding < 1px.
+    private function px(x as Lang.Number) as Lang.Number {
+        return (mCx + (x - 130) * mScale).toNumber();
     }
 
-    private function py(y as Lang.Number) as Lang.Float {
-        return mCy + (y - 130) * mScale;
+    private function py(y as Lang.Number) as Lang.Number {
+        return (mCy + (y - 130) * mScale).toNumber();
     }
 
     // ------------------------------------------------------------------
