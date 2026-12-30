@@ -1,5 +1,5 @@
 
-//! StarTime watchface: draaiende uren-schijven (minuten / 24u / 1k / 10k / 100k)
+//! StarTime watchface: draaiende uren-schijven (minuten / 24u / 10k / 100k / 1M)
 //! Garmin Fenix 7 Pro (260x260), Connect IQ 5+ / Monkey C
 //!
 //! Benodigde properties (resources/resources.xml, type number):
@@ -139,25 +139,28 @@ class StarTimeView extends WatchUi.WatchFace {
         drawRing(dc, cx, cy, R_24H - 12, hFrac, 12, 2, LABEL_UUR, COLOR_24H);
 
         // --------------------------------------------------------------
-        // 3. SCHIJF 2: 1.000 uur (0..900, per 100u)
-        // --------------------------------------------------------------
-        var frac1k = totalHours / 1000.0f;
-        drawTicks(dc, cx, cy, R_1K - 4, R_1K - 1, 10, COLOR_GOLD);
-        drawRing(dc, cx, cy, R_1K - 12, frac1k, 10, 100, LABEL_K, COLOR_1K);
-
-        // --------------------------------------------------------------
-        // 4. SCHIJF 3: 10.000 uur (0..9000, per 1000u)
+        // 3. SCHIJF 2: 10.000 uur (0..9000, per 1000u). Het 100-uurscijfer
+        //    slaan we bewust over (1 stap per ~4 dagen is te fijn); zo krijgt
+        //    de buitenring de 100.000voud-cijfers cadeau.
         // --------------------------------------------------------------
         var frac10k = totalHours / 10000.0f;
-        drawTicks(dc, cx, cy, R_10K - 4, R_10K - 1, 10, COLOR_GOLD);
-        drawRing(dc, cx, cy, R_10K - 12, frac10k, 10, 1000, LABEL_K, COLOR_10K);
+        drawTicks(dc, cx, cy, R_1K - 4, R_1K - 1, 10, COLOR_GOLD);
+        drawRing(dc, cx, cy, R_1K - 12, frac10k, 10, 1000, LABEL_K, COLOR_1K);
 
         // --------------------------------------------------------------
-        // 5. RAND: 100.000 uur (0..90000, per 10000u)
+        // 4. SCHIJF 3: 100.000 uur (0..90000, per 10000u)
         // --------------------------------------------------------------
         var frac100k = totalHours / 100000.0f;
+        drawTicks(dc, cx, cy, R_10K - 4, R_10K - 1, 10, COLOR_GOLD);
+        drawRing(dc, cx, cy, R_10K - 12, frac100k, 10, 10000, LABEL_K, COLOR_10K);
+
+        // --------------------------------------------------------------
+        // 5. RAND: 1.000.000 uur (0..900000, per 100000u) -> tot 999.999u
+        //    leesbaar (~114 jaar), zonder extra ring: zelfde vijf radii.
+        // --------------------------------------------------------------
+        var frac1m = totalHours / 1000000.0f;
         drawTicks(dc, cx, cy, R_100K - 4, R_100K - 1, 10, COLOR_GOLD);
-        drawRing(dc, cx, cy, R_100K - 11, frac100k, 10, 10000, LABEL_K, COLOR_100K);
+        drawRing(dc, cx, cy, R_100K - 11, frac1m, 10, 100000, LABEL_K, COLOR_100K);
 
         // --------------------------------------------------------------
         // Gouden scheidsringen
