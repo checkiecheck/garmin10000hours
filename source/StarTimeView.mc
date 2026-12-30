@@ -157,8 +157,11 @@ class StarTimeView extends WatchUi.WatchFace {
         drawTicks(dc, cx, cy, rKern - 4 * scale, rKern - 1 * scale, 60, COLOR_GOLD, 15);
         drawRing(dc, cx, cy, rKern, minFrac, 4, 15, LABEL_MIN, COLOR_INACT, true);
 
-        // Centrale ster/diamant
-        drawStar(dc, cx, cy, scale);
+        // Centraal digitaal readout (Tarka-achtig): totaal verstreken
+        // uren, direct afleesbaar in de kern. De ringen eromheen blijven
+        // de draaiende voortgangsschijven per decennium.
+        dc.setColor(COLOR_BRIGHT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, cy, Graphics.FONT_XTINY, formatHours(totalHours), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         // --------------------------------------------------------------
         // 2. SCHIJF 1: 24 uur. 12 labels per 2u + ticks per uur.
@@ -275,17 +278,20 @@ class StarTimeView extends WatchUi.WatchFace {
         }
     }
 
-    private function drawStar(dc as Dc, cx as Lang.Number, cy as Lang.Number, s as Lang.Float) as Void {
-        dc.setColor(COLOR_GOLD, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([
-            [cx, cy - 9 * s], [cx + 4 * s, cy - 3 * s], [cx + 9 * s, cy], [cx + 4 * s, cy + 3 * s],
-            [cx, cy + 9 * s], [cx - 4 * s, cy + 3 * s], [cx - 9 * s, cy], [cx - 4 * s, cy - 3 * s]
-        ]);
-        dc.setColor(COLOR_BRIGHT, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([
-            [cx, cy - 5 * s], [cx + 2 * s, cy - 2 * s], [cx + 5 * s, cy], [cx + 2 * s, cy + 2 * s],
-            [cx, cy + 5 * s], [cx - 2 * s, cy + 2 * s], [cx - 5 * s, cy], [cx - 2 * s, cy - 2 * s]
-        ]);
+    // 47311 -> "47.311u"; 1000000 -> "1.000.000u"
+    private function formatHours(h as Lang.Float) as Lang.String {
+        var n = h.toNumber();
+        var s = n.toString();
+        var out = "";
+        var len = s.length();
+        for (var i = 0; i < len; i++) {
+            out = s.substring(len - 1 - i, len - i) + out;
+            var rest = i + 1;
+            if ((rest % 3 == 0) && (rest < len)) {
+                out = "." + out;
+            }
+        }
+        return out + "u";
     }
 
     private function formatLabel(val as Lang.Number, labelType as Lang.Number) as Lang.String {
