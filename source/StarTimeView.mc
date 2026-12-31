@@ -168,9 +168,9 @@ class StarTimeView extends WatchUi.WatchFace {
         //    mini-bitmapfont (kleiner dan FONT_XTINY; gegenereerd in CI).
         // --------------------------------------------------------------
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(px(75), py(128), Rez.Fonts.FontMini, "100k", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(px(185), py(128), Rez.Fonts.FontMini, "10k", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(px(68), py(234), Rez.Fonts.FontMini, "1k", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(75), py(128), miniFont(), "100k", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(185), py(128), miniFont(), "10k", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(68), py(234), miniFont(), "1k", Graphics.TEXT_JUSTIFY_CENTER);
 
         // --------------------------------------------------------------
         // 5. 100-uur-dot-matrix (2x5), links van het tijd-blok.
@@ -193,7 +193,7 @@ class StarTimeView extends WatchUi.WatchFace {
             }
         }
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(px(130), py(152), Rez.Fonts.FontMini, "100u", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(130), py(152), miniFont(), "100u", Graphics.TEXT_JUSTIFY_CENTER);
 
         // --------------------------------------------------------------
         // 6. Digitale 24u-tijd rechtsonder. Grootste font dat in
@@ -260,6 +260,12 @@ class StarTimeView extends WatchUi.WatchFace {
 
     private function pad2(v as Lang.Number) as Lang.String {
         return (v < 10 ? "0" : "") + v.toString();
+    }
+
+    // Custom font moet via loadResource() geladen worden; Rez.Fonts.FontMini
+    // is alleen een resource-ID (WatchUi.FontResource na loading).
+    private function miniFont() {
+        return Application.loadResource(Rez.Fonts.FontMini);
     }
 }
 
