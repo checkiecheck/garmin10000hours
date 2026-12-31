@@ -22,4 +22,10 @@
         <string id="SettingShowSeconds">Include seconds in core</string>
         <string id="SettingSectionStart">Start of the 100,000 hour counter</string>
     </strings>
+    <fonts>
+        <!-- Mini-bitmapfont (BMFont-formaat), gegenereerd door
+             scripts/make_fonts.py in CI. Kleiner dan FONT_XTINY; voor de
+             captions (100k/10k/1k/100u). -->
+        <font id="FontMini" filename="fonts/mini.fnt" />
+    </fonts>
 </resources>

@@ -164,12 +164,13 @@ class StarTimeView extends WatchUi.WatchFace {
         drawProgressDot(dc, 68, 192, 26, (hTotal % 1000) / 1000.0f);
 
         // --------------------------------------------------------------
-        // 4. Captions (geen cijfers in de knoppen, units eronder)
+        // 4. Captions (geen cijfers in de knoppen, units eronder) in het
+        //    mini-bitmapfont (kleiner dan FONT_XTINY; gegenereerd in CI).
         // --------------------------------------------------------------
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(px(75), py(128), Graphics.FONT_XTINY, "100k", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(px(185), py(128), Graphics.FONT_XTINY, "10k", Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(px(68), py(234), Graphics.FONT_XTINY, "1k", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(75), py(128), Rez.Fonts.FontMini, "100k", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(185), py(128), Rez.Fonts.FontMini, "10k", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(68), py(234), Rez.Fonts.FontMini, "1k", Graphics.TEXT_JUSTIFY_CENTER);
 
         // --------------------------------------------------------------
         // 5. 100-uur-dot-matrix (2x5), links van het tijd-blok.
@@ -192,7 +193,7 @@ class StarTimeView extends WatchUi.WatchFace {
             }
         }
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(px(130), py(152), Graphics.FONT_XTINY, "100u", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(px(130), py(152), Rez.Fonts.FontMini, "100u", Graphics.TEXT_JUSTIFY_CENTER);
 
         // --------------------------------------------------------------
         // 6. Digitale 24u-tijd rechtsonder. Grootste font dat in

@@ -41,6 +41,10 @@ jobs:
           pip install --quiet pillow
           python scripts/make_icon.py
 
+      # Mini-bitmapfont (BMFormaat) voor de captions: kleiner dan FONT_XTINY.
+      - name: Generate mini bitmap font
+        run: python scripts/make_fonts.py
+
       # Als het secret CONNECTIQ_DEVELOPER_KEY_BASE64 bestaat (base64 van je
       # developer_key.der uit de Connect IQ SDK), wordt daarmee gesigneerd en
       # zijn de PRG's direct sideloadable op je horloge. Zonder secret wordt een
