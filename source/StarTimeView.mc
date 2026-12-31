@@ -215,8 +215,11 @@ class StarTimeView extends WatchUi.WatchFace {
         if (dc.getTextWidthInPixels(timeStr, font) > limit) {
             font = Graphics.FONT_LARGE;
         }
+        // Verticaal gecentreerd (VCENTER) rond py(192): zelfde hoogte als de
+        // 1k-knop links. De baseline-variant zakte bij hoge fonts onder de
+        // wijzerplaat uit.
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(px(200), py(222), font, timeStr, Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.drawText(px(200), py(192), font, timeStr, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // ------------------------------------------------------------------
